@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動桌面遊戲：動物英文測驗</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background-color: #f0f8ff; padding: 20px; }
+        #game-container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 15px; shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        #reader { width: 100%; border: 2px solid #333; border-radius: 10px; }
+        .animal-img { width: 200px; height: 200px; object-fit: cover; margin-bottom: 10px; }
+        #message { font-size: 1.5rem; font-weight: bold; margin: 15px 0; }
+        #score { font-size: 1.2rem; color: #555; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>動物英文測驗</h1>
+    <div id="score">分數: 0 / 10</div>
+    <div id="question-area">
+        <p id="message">準備好開始了嗎？</p>
+        <img id="target-image" class="animal-img" style="display:none;">
+        <div id="reader"></div>
+    </div>
+    <button id="start-btn" onclick="startGame()">開始遊戲</button>
+</div>
+
+<script>
+    const animals = [
+        { id: "1", name: "狗", english: "Dog" },
+        { id: "2", name: "貓", english: "Cat" },
+        { id: "3", name: "牛", english: "Cow" },
+        { id: "4", name: "羊", english: "Sheep" }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let targetAnimal = null;
+    let html5QrCode;
+
+    function startGame() {
+        document.getElementById('start-btn').style.display = 'none';
+        currentQuestion = 0;
+        score = 0;
+        nextQuestion();
+        startScanner();
+    }
+
+    function nextQuestion() {
+        if (currentQuestion >= 10) {
+            endGame();
+            return;
+        }
+        
+        currentQuestion++;
+        // 隨機選一個動物
+        targetAnimal = animals[Math.floor(Math.random() * animals.length)];
+        
+        document.getElementById('score').innerText = `分數: ${score} / 10 (第 ${currentQuestion} 題)`;
+        document.getElementById('message').innerText = `請掃描「${targetAnimal.name}」的卡片`;
+        
+        // 顯示圖片並播放聲音
+        const imgElement = document.getElementById('target-image');
+        imgElement.src = `assets/images/${targetAnimal.id}.png`;
+        imgElement.style.display = 'block';
+        
+        const audio = new Audio(`assets/audio/${targetAnimal.id}.mp3`);
+        audio.play();
+    }
+
+    function onScanSuccess(decodedText) {
+        // 判斷掃描到的編碼是否正確
+        if (decodedText === targetAnimal.id) {
+            score++;
+            alert("答對了！太棒了！");
+            nextQuestion();
+        } else {
+            alert("哎呀，卡片不對喔，再試一次！");
+        }
+    }
+
+    function startScanner() {
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+        
+        html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess)
+        .catch(err => {
+            console.error("掃描器啟動失敗", err);
+            document.getElementById('message').innerText = "請允許使用攝影機";
+        });
+    }
+
+    function endGame() {
+        html5QrCode.stop();
+        document.getElementById('question-area').innerHTML = `<h2>遊戲結束！</h2><p>最終得分：${score} 分</p>`;
+        document.getElementById('start-btn').innerText = "再玩一次";
+        document.getElementById('start-btn').style.display = 'inline-block';
+    }
+</script>
+
+</body>
+</html>
